@@ -1,7 +1,6 @@
 /* Shivam Jain: shared behaviour. Every feature checks that its element exists, so one file serves every page. */
 (function(){
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var vids=[].slice.call(document.querySelectorAll('.vframe video'));
   var hover=window.matchMedia('(hover: hover)').matches;
 
   /* mobile menu */
@@ -79,18 +78,15 @@
     [].forEach.call(rv,function(el){io.observe(el)});
   }
 
-  /* screenshot viewer with previous and next */
+  /* screenshot viewer */
   var lb=document.getElementById('lb');
   if(lb&&typeof lb.showModal==='function'){
-    var lbi=lb.querySelector('img'),shots=[].slice.call(document.querySelectorAll('.shot')),cur=0;
-    var show=function(i){cur=(i+shots.length)%shots.length;var s=shots[cur];lbi.src=s.dataset.full;lbi.alt=s.dataset.alt||'';lb.scrollTop=0};
-    shots.forEach(function(s,i){s.addEventListener('click',function(){show(i);lb.showModal()})});
+    var lbi=lb.querySelector('img');
+    [].forEach.call(document.querySelectorAll('.shot'),function(s){
+      s.addEventListener('click',function(){lbi.src=s.dataset.full;lbi.alt=s.dataset.alt||'';lb.scrollTop=0;lb.showModal()});
+    });
     lb.querySelector('.lb-x').addEventListener('click',function(){lb.close()});
-    var pv=lb.querySelector('.lb-p'),nx=lb.querySelector('.lb-n');
-    if(pv)pv.addEventListener('click',function(ev){ev.stopPropagation();show(cur-1)});
-    if(nx)nx.addEventListener('click',function(ev){ev.stopPropagation();show(cur+1)});
-    lb.addEventListener('click',function(ev){if(ev.target===lb)lb.close()});
-    lb.addEventListener('keydown',function(ev){if(ev.key==='ArrowRight')show(cur+1);if(ev.key==='ArrowLeft')show(cur-1)});
+    lb.addEventListener('click',function(e){if(e.target===lb)lb.close()});
   }
 
   /* YouTube: load the player only after a click */
@@ -104,6 +100,7 @@
   });
 
   /* reels: only one video plays at a time */
+  var vids=[].slice.call(document.querySelectorAll('.vframe video'));
   vids.forEach(function(v){v.addEventListener('play',function(){vids.forEach(function(o){if(o!==v)o.pause()})})});
 
   /* skill explorer: filter by category */
@@ -115,23 +112,6 @@
     }
     [].forEach.call(tabs,function(t){t.addEventListener('click',function(){sel(t.dataset.c)})});
   });
-
-  /* portfolio tabs: one section at a time, linkable by #name */
-  var wt=document.querySelector('.wtabs');
-  if(wt){
-    var tbs=[].slice.call(wt.querySelectorAll('button')),pns=[].slice.call(document.querySelectorAll('.panel'));
-    var open=function(id,push){
-      if(!pns.some(function(p){return p.id===id}))id=pns[0].id;
-      pns.forEach(function(p){p.hidden=p.id!==id});
-      tbs.forEach(function(t){t.setAttribute('aria-selected',String(t.dataset.t===id))});
-      if(push){try{history.replaceState(null,'','#'+id)}catch(e){}}
-      vids&&vids.forEach(function(v){v.pause()});
-    };
-    tbs.forEach(function(t){t.addEventListener('click',function(){open(t.dataset.t,true)})});
-    open((location.hash||'').slice(1),false);
-    if(location.hash){setTimeout(function(){wt.scrollIntoView({block:'start'})},60)}
-    window.addEventListener('hashchange',function(){open((location.hash||'').slice(1),false);wt.scrollIntoView({block:'start'})});
-  }
 
   /* tap to flip */
   [].forEach.call(document.querySelectorAll('.flip'),function(b){b.addEventListener('click',function(){b.classList.toggle('on')})});
