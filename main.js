@@ -33,6 +33,21 @@
     })}
   }
 
+  /* real 3D hero: loaded after first paint, falls back to the CSS scene */
+  var gl=document.getElementById('gl');
+  if(gl&&stage&&!(navigator.connection&&navigator.connection.saveData)){
+    var ok=false;
+    try{var cv=document.createElement('canvas');ok=!!(window.WebGLRenderingContext&&(cv.getContext('webgl2')||cv.getContext('webgl')))}catch(e){}
+    if(ok){
+      var small=window.innerWidth<700;
+      var go=function(){
+        import('/hero3d.js').then(function(m){return m.start(gl,{reduce:reduce,maxDpr:small?1.6:2,particles:small?60:110})})
+          .then(function(){stage.classList.add('gl-on')}).catch(function(){});
+      };
+      if('requestIdleCallback' in window){requestIdleCallback(go,{timeout:2500})}else{setTimeout(go,800)}
+    }
+  }
+
   /* pointer tilt on cards */
   var tl=document.querySelectorAll('.tilt');
   if(hover&&!reduce){
