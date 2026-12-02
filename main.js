@@ -66,8 +66,9 @@
   /* count-up on headline numbers */
   if(!reduce){[].forEach.call(document.querySelectorAll('.num[data-to]'),function(el){
     var to=+el.dataset.to,suf=el.dataset.suf||'',t0=null;
-    function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/1100),e=1-Math.pow(1-p,3);el.textContent=Math.round(to*e)+(p<1?'':suf);if(p<1)requestAnimationFrame(step)}
-    el.textContent='0';requestAnimationFrame(step);
+    function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/1100),e=1-Math.pow(1-p,3);var v=Math.round(to*e);el.textContent=(el.dataset.fmt?v.toLocaleString('en-US'):v)+(p<1?'':suf);if(p<1)requestAnimationFrame(step)}
+    el.textContent='0';
+    if('IntersectionObserver' in window){var o=new IntersectionObserver(function(es){if(es[0].isIntersecting){o.disconnect();requestAnimationFrame(step)}},{threshold:.4});o.observe(el)}else{requestAnimationFrame(step)}
   })}
 
   /* cards rise in as they scroll into view (text is always visible) */
@@ -76,6 +77,41 @@
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1});
     [].forEach.call(rv,function(el){io.observe(el)});
   }
+
+  /* screenshot viewer */
+  var lb=document.getElementById('lb');
+  if(lb&&typeof lb.showModal==='function'){
+    var lbi=lb.querySelector('img');
+    [].forEach.call(document.querySelectorAll('.shot'),function(s){
+      s.addEventListener('click',function(){lbi.src=s.dataset.full;lbi.alt=s.dataset.alt||'';lb.scrollTop=0;lb.showModal()});
+    });
+    lb.querySelector('.lb-x').addEventListener('click',function(){lb.close()});
+    lb.addEventListener('click',function(e){if(e.target===lb)lb.close()});
+  }
+
+  /* YouTube: load the player only after a click */
+  [].forEach.call(document.querySelectorAll('.yt'),function(btn){
+    btn.addEventListener('click',function(){
+      var f=document.createElement('iframe');
+      f.src='https://www.youtube-nocookie.com/embed/'+btn.dataset.id+'?autoplay=1&rel=0';
+      f.title='YouTube video player';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
+      btn.parentNode.replaceChild(f,btn);
+    });
+  });
+
+  /* reels: only one video plays at a time */
+  var vids=[].slice.call(document.querySelectorAll('.vframe video'));
+  vids.forEach(function(v){v.addEventListener('play',function(){vids.forEach(function(o){if(o!==v)o.pause()})})});
+
+  /* skill explorer: filter by category */
+  [].forEach.call(document.querySelectorAll('.sx'),function(box){
+    var tabs=box.querySelectorAll('[role=tab]'),items=box.querySelectorAll('.sxl li');
+    function sel(c){
+      [].forEach.call(tabs,function(t){var on=t.dataset.c===c;t.setAttribute('aria-selected',String(on));t.classList.toggle('on',on)});
+      [].forEach.call(items,function(li){li.hidden=!(c==='all'||li.dataset.c===c)});
+    }
+    [].forEach.call(tabs,function(t){t.addEventListener('click',function(){sel(t.dataset.c)})});
+  });
 
   /* tap to flip */
   [].forEach.call(document.querySelectorAll('.flip'),function(b){b.addEventListener('click',function(){b.classList.toggle('on')})});
